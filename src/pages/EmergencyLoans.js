@@ -1,7 +1,7 @@
 import React from 'react';
 import './LoanPages.css';
 
-function EmergencyLoans() {
+function EmergencyLoans({ setPage }) {
   return (
     <div className="loan-page">
       <section className="hero-loan" style={{background: 'linear-gradient(135deg, rgba(249, 115, 22, 0.05) 0%, white 100%)'}}>
@@ -41,7 +41,7 @@ function EmergencyLoans() {
         <div className="container">
           <h2>Get Emergency Funds Now</h2>
           <p>Don't let emergencies stress you out. We're here to help.</p>
-          <button className="btn-secondary">Apply Now</button>
+          <button className="btn-secondary" onClick={() => setPage && setPage('apply')}>Apply Now</button>
         </div>
       </section>
     </div>

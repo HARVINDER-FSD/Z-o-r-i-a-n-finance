@@ -15,7 +15,7 @@ const LOAN_PURPOSES = [
 const FORMSPREE_ENDPOINT =
   process.env.REACT_APP_FORMSPREE_ENDPOINT || 'https://formspree.io/f/xppqpkyj';
 
-function Apply({ loanDraft }) {
+function Apply({ loanDraft, setPage, onSubmitted }) {
   // Home page calculator se aayi values pehle se fill ho jati hain,
   // agar nahi aayi ho to user manually bhi daal sakta hai.
   const [form, setForm] = useState({
@@ -69,7 +69,16 @@ function Apply({ loanDraft }) {
         body: payload
       });
       const result = await response.json();
-      setStatus(result.ok ? 'sent' : 'error');
+      if (result.ok) {
+        setStatus('sent');
+        if (onSubmitted) {
+          onSubmitted(form);
+        } else if (setPage) {
+          setPage('thank-you');
+        }
+      } else {
+        setStatus('error');
+      }
     } catch (err) {
       setStatus('error');
     }

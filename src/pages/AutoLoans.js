@@ -1,7 +1,7 @@
 import React from 'react';
 import './LoanPages.css';
 
-function AutoLoans() {
+function AutoLoans({ setPage }) {
   const benefits = [
     { icon: '💰', title: 'Competitive Rates', desc: 'Starting at 5.99% APR' },
     { icon: '⚡', title: 'Quick Approval', desc: 'Get approved in minutes' },
@@ -70,7 +70,7 @@ function AutoLoans() {
         <div className="container">
           <h2>Ready to Drive Home Today?</h2>
           <p>Get pre-approved in minutes. No impact on your credit score.</p>
-          <button className="btn-secondary">Start Your Application</button>
+          <button className="btn-secondary" onClick={() => setPage && setPage('apply')}>Start Your Application</button>
         </div>
       </section>
     </div>

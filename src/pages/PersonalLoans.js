@@ -1,7 +1,7 @@
 import React from 'react';
 import './LoanPages.css';
 
-function PersonalLoans() {
+function PersonalLoans({ setPage }) {
   const useCases = [
     { emoji: '✈️', name: 'Vacation' },
     { emoji: '💍', name: 'Wedding' },
@@ -46,7 +46,7 @@ function PersonalLoans() {
         <div className="container">
           <h2>Get the Cash You Need Today</h2>
           <p>Fast, simple, and transparent personal loans.</p>
-          <button className="btn-secondary">Apply Now</button>
+          <button className="btn-secondary" onClick={() => setPage && setPage('apply')}>Apply Now</button>
         </div>
       </section>
     </div>

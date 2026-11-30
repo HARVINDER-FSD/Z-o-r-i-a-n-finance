@@ -1,7 +1,7 @@
 import React from 'react';
 import './LoanPages.css';
 
-function DebtConsolidation() {
+function DebtConsolidation({ setPage }) {
   return (
     <div className="loan-page">
       <section className="hero-loan" style={{background: 'linear-gradient(135deg, rgba(236, 72, 153, 0.05) 0%, white 100%)'}}>
@@ -41,7 +41,7 @@ function DebtConsolidation() {
         <div className="container">
           <h2>Take Control of Your Debt</h2>
           <p>Consolidate and simplify your finances today.</p>
-          <button className="btn-secondary">Apply Now</button>
+          <button className="btn-secondary" onClick={() => setPage && setPage('apply')}>Apply Now</button>
         </div>
       </section>
     </div>

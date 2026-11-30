@@ -1,7 +1,7 @@
 import React from 'react';
 import './LoanPages.css';
 
-function HomeImprovement() {
+function HomeImprovement({ setPage }) {
   const projects = [
     { emoji: '🛏️', name: 'Kitchen' },
     { emoji: '🚿', name: 'Bathroom' },
@@ -46,7 +46,7 @@ function HomeImprovement() {
         <div className="container">
           <h2>Ready to Start Your Project?</h2>
           <p>Get approved for your home improvement loan today!</p>
-          <button className="btn-secondary">Apply Now</button>
+          <button className="btn-secondary" onClick={() => setPage && setPage('apply')}>Apply Now</button>
         </div>
       </section>
     </div>
