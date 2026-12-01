@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
+import { sendEmailViaBrevo } from '../utils/sendEmail';
 import './Contact.css';
-
-const FORMSPREE_ENDPOINT =
-  process.env.REACT_APP_FORMSPREE_ENDPOINT || 'https://formspree.io/f/xppqpkyj';
 
 function Contact({ setPage, onSubmitted }) {
   const [form, setForm] = useState({
@@ -12,6 +10,7 @@ function Contact({ setPage, onSubmitted }) {
     message: ''
   });
   const [status, setStatus] = useState('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -21,21 +20,17 @@ function Contact({ setPage, onSubmitted }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus('sending');
-
-    const payload = new FormData();
-    payload.append('_subject', `Contact Message - ${form.subject || form.fullName || 'Website'}`);
-    payload.append('Full Name', form.fullName || '-');
-    payload.append('Email', form.email || '-');
-    payload.append('Subject', form.subject || '-');
-    payload.append('Message', form.message || '-');
+    setErrorMessage('');
 
     try {
-      const response = await fetch(FORMSPREE_ENDPOINT, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: payload
+      const result = await sendEmailViaBrevo({
+        type: 'contact',
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        purpose: form.subject.trim(),
+        message: form.message.trim()
       });
-      const result = await response.json();
+
       if (result.ok) {
         setStatus('sent');
         if (onSubmitted) {
@@ -44,9 +39,13 @@ function Contact({ setPage, onSubmitted }) {
           setPage('thank-you');
         }
       } else {
+        setErrorMessage(
+          result.error || 'Something went wrong and your message could not be sent. Please try again.'
+        );
         setStatus('error');
       }
     } catch (err) {
+      setErrorMessage('Network error: could not reach the mail server. Please try again.');
       setStatus('error');
     }
   };
@@ -93,6 +92,11 @@ function Contact({ setPage, onSubmitted }) {
         <div className="container">
           <div className="form-card card">
             <h2 style={{fontSize: '28px', marginBottom: '24px', color: '#111827'}}>Send us a Message</h2>
+            {status === 'error' && (
+              <div style={{background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '14px', padding: '12px 16px', borderRadius: '8px', marginBottom: '20px'}}>
+                {errorMessage || 'Something went wrong and your message could not be sent. Please try again.'}
+              </div>
+            )}
             <form onSubmit={handleSubmit}>
               <div className="contact-form-grid">
                 <input name="fullName" type="text" placeholder="Your Name" value={form.fullName} onChange={handleChange} required />

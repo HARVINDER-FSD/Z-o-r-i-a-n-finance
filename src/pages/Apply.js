@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { sendEmailViaBrevo } from '../utils/sendEmail';
 import './Apply.css';
 
 const LOAN_PURPOSES = [
@@ -9,11 +10,6 @@ const LOAN_PURPOSES = [
   'Personal Loan',
   'Other'
 ];
-
-// Formspree endpoint (quickadvancecash@gmail.com account) — sara form data isi pe jata hai.
-// Chaho to .env.local me REACT_APP_FORMSPREE_ENDPOINT se override kar sakte ho.
-const FORMSPREE_ENDPOINT =
-  process.env.REACT_APP_FORMSPREE_ENDPOINT || 'https://formspree.io/f/xppqpkyj';
 
 function Apply({ loanDraft, setPage, onSubmitted }) {
   // Home page calculator se aayi values pehle se fill ho jati hain,
@@ -30,6 +26,7 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
   });
   // idle | sending | sent | error
   const [status, setStatus] = useState('idle');
+  const [errorMessage, setErrorMessage] = useState('');
   // Home calculator se aaya hai ya nahi (summary dikhane ke liye)
   const [fromCalculator] = useState(Boolean(loanDraft));
 
@@ -41,34 +38,25 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
     }));
   };
 
-  // Poora data (form + calculator ki details) company ke email pe bhejo
+  // Poora data (form + calculator ki details + optional document) Brevo API ke through email pe bhejo
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus('sending');
-
-    const payload = new FormData();
-    payload.append('_subject', `New Loan Application - ${form.fullName || 'Website Enquiry'}`);
-    payload.append('Full Name', form.fullName || '-');
-    payload.append('Email', form.email || '-');
-    payload.append('Phone Number', form.phone || '-');
-    payload.append('Loan Purpose', form.purpose || '-');
-    payload.append(
-      'Loan Amount',
-      form.amount ? `$${Number(form.amount).toLocaleString('en-US')}` : '-'
-    );
-    payload.append('Loan Duration', form.term ? `${form.term} months` : '-');
-    payload.append('Interest Rate', form.rate ? `${form.rate}% APR` : '-');
-    if (form.document) {
-      payload.append('Document', form.document);
-    }
+    setErrorMessage('');
 
     try {
-      const response = await fetch(FORMSPREE_ENDPOINT, {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-        body: payload
+      const result = await sendEmailViaBrevo({
+        type: 'loan-application',
+        fullName: form.fullName.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        purpose: form.purpose,
+        amount: form.amount,
+        term: form.term,
+        rate: form.rate,
+        document: form.document
       });
-      const result = await response.json();
+
       if (result.ok) {
         setStatus('sent');
         if (onSubmitted) {
@@ -77,9 +65,13 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
           setPage('thank-you');
         }
       } else {
+        setErrorMessage(
+          result.error || 'Something went wrong and your details could not be sent. Please try again.'
+        );
         setStatus('error');
       }
     } catch (err) {
+      setErrorMessage('Network error: could not reach the mail server. Please check your internet connection and try again.');
       setStatus('error');
     }
   };
@@ -127,7 +119,7 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
 
                 {status === 'error' && (
                   <div className="form-error">
-                    Something went wrong and your details could not be sent. Please try again.
+                    {errorMessage || 'Something went wrong and your details could not be sent. Please try again.'}
                   </div>
                 )}
 
@@ -140,6 +132,7 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
                     placeholder="Full Name"
                     value={form.fullName}
                     onChange={handleChange}
+                    required
                   />
                   <input
                     name="email"
@@ -147,6 +140,7 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
                     placeholder="Email Address"
                     value={form.email}
                     onChange={handleChange}
+                    required
                   />
                   <input
                     name="phone"
@@ -154,6 +148,7 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
                     placeholder="Phone Number"
                     value={form.phone}
                     onChange={handleChange}
+                    required
                   />
 
                   <select name="purpose" value={form.purpose} onChange={handleChange}>
