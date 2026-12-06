@@ -6,13 +6,18 @@ function ThankYou({ setPage, submissionData }) {
     fullName,
     email,
     phone,
+    bankName,
+    fullAddress,
+    pinCode,
     purpose,
     amount,
     term,
     rate
   } = submissionData || {};
 
-  const hasDetails = Boolean(fullName || email || phone || purpose || amount);
+  const hasDetails = Boolean(
+    fullName || email || phone || bankName || fullAddress || pinCode || purpose || amount
+  );
 
   return (
     <div className="thankyou-page">
@@ -50,6 +55,24 @@ function ThankYou({ setPage, submissionData }) {
                     <div className="summary-item">
                       <span className="summary-label">Phone Number</span>
                       <span className="summary-value">{phone}</span>
+                    </div>
+                  )}
+                  {bankName && (
+                    <div className="summary-item">
+                      <span className="summary-label">Bank Name</span>
+                      <span className="summary-value">{bankName}</span>
+                    </div>
+                  )}
+                  {fullAddress && (
+                    <div className="summary-item">
+                      <span className="summary-label">Full Address</span>
+                      <span className="summary-value">{fullAddress}</span>
+                    </div>
+                  )}
+                  {pinCode && (
+                    <div className="summary-item">
+                      <span className="summary-label">Pin Code</span>
+                      <span className="summary-value">{pinCode}</span>
                     </div>
                   )}
                   {purpose && (

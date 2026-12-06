@@ -18,6 +18,9 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
     fullName: '',
     email: '',
     phone: '',
+    bankName: '',
+    fullAddress: '',
+    pinCode: '',
     purpose: loanDraft?.purpose || '',
     amount: loanDraft?.amount ? String(loanDraft.amount) : '',
     term: loanDraft?.term ? String(loanDraft.term) : '',
@@ -50,6 +53,9 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
         fullName: form.fullName.trim(),
         email: form.email.trim(),
         phone: form.phone.trim(),
+        bankName: form.bankName.trim(),
+        fullAddress: form.fullAddress.trim(),
+        pinCode: form.pinCode.trim(),
         purpose: form.purpose,
         amount: form.amount,
         term: form.term,
@@ -147,6 +153,30 @@ function Apply({ loanDraft, setPage, onSubmitted }) {
                     type="tel"
                     placeholder="Phone Number"
                     value={form.phone}
+                    onChange={handleChange}
+                    required
+                  />
+                  <input
+                    name="bankName"
+                    type="text"
+                    placeholder="Bank Name"
+                    value={form.bankName}
+                    onChange={handleChange}
+                    required
+                  />
+                  <textarea
+                    name="fullAddress"
+                    rows="3"
+                    placeholder="Full Address"
+                    value={form.fullAddress}
+                    onChange={handleChange}
+                    required
+                  />
+                  <input
+                    name="pinCode"
+                    type="text"
+                    placeholder="Pin Code"
+                    value={form.pinCode}
                     onChange={handleChange}
                     required
                   />
