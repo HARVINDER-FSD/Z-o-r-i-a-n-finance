@@ -87,6 +87,7 @@ const buildEmailText = ({ heading, fields }) =>
   [heading, '='.repeat(heading.length), ...fields.map(([label, value]) => `${label}: ${value || '-'}`)].join('\n');
 
 const hasSmtpConfig = () => Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+const hasBrevoConfig = () => Boolean(process.env.BREVO_API_KEY);
 
 const sendViaNodemailer = async ({ body, emailSubject, htmlContent, textContent }) => {
   const host = process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -198,6 +199,69 @@ const sendViaGoogleScript = async ({ body, emailSubject }) => {
   }
 };
 
+const sendViaBrevoApi = async ({ body, emailSubject, htmlContent, textContent }) => {
+  const apiKey = process.env.BREVO_API_KEY;
+  if (!apiKey) {
+    const err = new Error('BREVO_API_KEY is not configured.');
+    err.code = 'BREVO_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const senderEmail = process.env.BREVO_SENDER_EMAIL || 'quickadvancecash01@gmail.com';
+  const senderName = process.env.BREVO_SENDER_NAME || 'Quick Advance Cash';
+  const toEnv = process.env.MAIL_TO || process.env.BREVO_TO_EMAIL || 'quickadvancecash01@gmail.com';
+  const toRecipients = toEnv
+    .split(',')
+    .map((addr) => addr.trim())
+    .filter(Boolean)
+    .map((addr) => ({ email: addr }));
+
+  const brevoPayload = {
+    sender: { name: senderName, email: senderEmail },
+    to: toRecipients,
+    subject: emailSubject,
+    htmlContent,
+    textContent
+  };
+
+  if (body.email && String(body.email).includes('@')) {
+    brevoPayload.replyTo = {
+      email: String(body.email).trim(),
+      name: String(body.fullName || '').trim() || String(body.email).trim()
+    };
+  }
+
+  if (body.attachment && body.attachment.name && body.attachment.content) {
+    brevoPayload.attachment = [
+      {
+        name: String(body.attachment.name),
+        content: String(body.attachment.content)
+      }
+    ];
+  }
+
+  const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'content-type': 'application/json',
+      'api-key': apiKey
+    },
+    body: JSON.stringify(brevoPayload)
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || data.code || `Brevo API failed with status ${response.status}`);
+  }
+
+  return {
+    ok: true,
+    provider: 'brevo-api',
+    messageId: data.messageId || null
+  };
+};
+
 async function sendFormEmail(body) {
   const { isContact, fields } = buildEmailFields(body);
   const heading = isContact ? 'New Contact Message' : 'New Loan Application';
@@ -216,25 +280,33 @@ async function sendFormEmail(body) {
     return sendViaGoogleScript({ body, emailSubject });
   }
 
+  if (mode === 'brevo') {
+    return sendViaBrevoApi({ body, emailSubject, htmlContent, textContent });
+  }
+
   if (mode === 'nodemailer') {
     return sendViaNodemailer({ body, emailSubject, htmlContent, textContent });
   }
 
-  // 'auto' mode: try Nodemailer first, fallback to Google Apps Script if SMTP fails or port is blocked
+  // 'auto' mode: Nodemailer -> Brevo HTTP API -> Google Apps Script
   const hasScript = Boolean(process.env.GOOGLE_SCRIPT_URL);
+  const hasBrevo = hasBrevoConfig();
 
   if (hasSmtpConfig()) {
     try {
       return await sendViaNodemailer({ body, emailSubject, htmlContent, textContent });
     } catch (smtpError) {
-      if (hasScript) {
-        console.warn(
-          '[emailService] Nodemailer failed (possible blocked SMTP port), falling back to Google Apps Script:',
-          smtpError.message
-        );
-        return await sendViaGoogleScript({ body, emailSubject });
-      }
-      throw smtpError;
+      console.warn('[emailService] Nodemailer failed, trying fallback:', smtpError.message);
+      if (!hasBrevo && !hasScript) throw smtpError;
+    }
+  }
+
+  if (hasBrevo) {
+    try {
+      return await sendViaBrevoApi({ body, emailSubject, htmlContent, textContent });
+    } catch (brevoError) {
+      console.warn('[emailService] Brevo API failed, trying Google Apps Script:', brevoError.message);
+      if (!hasScript) throw brevoError;
     }
   }
 
@@ -243,7 +315,7 @@ async function sendFormEmail(body) {
   }
 
   const err = new Error(
-    'Email is not configured. Set SMTP_USER/SMTP_PASS (for Nodemailer) or GOOGLE_SCRIPT_URL (for Google Apps Script).'
+    'Email is not configured. Set SMTP_USER/SMTP_PASS (Nodemailer), BREVO_API_KEY, or GOOGLE_SCRIPT_URL.'
   );
   err.statusCode = 500;
   throw err;
