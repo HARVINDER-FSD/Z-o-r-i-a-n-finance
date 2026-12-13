@@ -59,6 +59,14 @@ export async function sendEmail(data) {
   }
   delete payload.document;
 
+  const apiBaseUrl = (process.env.REACT_APP_API_URL || '').trim();
+  const isProdWithoutApiUrl = process.env.NODE_ENV === 'production' && !apiBaseUrl;
+
+  if (isProdWithoutApiUrl) {
+    const directResult = await sendDirectToGoogleScript(payload);
+    if (directResult) return directResult;
+  }
+
   const endpoint = buildApiEndpoint();
 
   try {
