@@ -151,7 +151,7 @@ const sendViaNodemailer = async ({ body, emailSubject, htmlContent, textContent 
   };
 };
 
-const sendViaGoogleScript = async ({ body, emailSubject }) => {
+const sendViaGoogleScript = async ({ body, emailSubject, htmlContent, textContent }) => {
   const scriptUrl = process.env.GOOGLE_SCRIPT_URL;
   if (!scriptUrl) {
     const err = new Error('GOOGLE_SCRIPT_URL is not configured.');
@@ -174,6 +174,10 @@ const sendViaGoogleScript = async ({ body, emailSubject }) => {
       body: JSON.stringify({
         ...body,
         subject: emailSubject,
+        html: htmlContent,
+        htmlBody: htmlContent,
+        body: htmlContent,
+        text: textContent,
         toEmail: body.toEmail || recipientEmail,
         to: body.to || recipientEmail,
         secret: process.env.GOOGLE_SCRIPT_SECRET || ''
@@ -281,7 +285,7 @@ async function sendFormEmail(body) {
   const mode = (process.env.EMAIL_PROVIDER || 'auto').toLowerCase();
 
   if (mode === 'google-script') {
-    return sendViaGoogleScript({ body, emailSubject });
+    return sendViaGoogleScript({ body, emailSubject, htmlContent, textContent });
   }
 
   if (mode === 'brevo') {
@@ -315,7 +319,7 @@ async function sendFormEmail(body) {
   }
 
   if (hasScript) {
-    return await sendViaGoogleScript({ body, emailSubject });
+    return await sendViaGoogleScript({ body, emailSubject, htmlContent, textContent });
   }
 
   const err = new Error(
