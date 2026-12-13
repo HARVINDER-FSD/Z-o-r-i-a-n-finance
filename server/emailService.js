@@ -162,6 +162,9 @@ const sendViaGoogleScript = async ({ body, emailSubject }) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 20000);
 
+  const recipientEmail =
+    process.env.MAIL_TO || process.env.BREVO_TO_EMAIL || 'quickadvancecash01@gmail.com';
+
   try {
     const response = await fetch(scriptUrl, {
       method: 'POST',
@@ -171,7 +174,8 @@ const sendViaGoogleScript = async ({ body, emailSubject }) => {
       body: JSON.stringify({
         ...body,
         subject: emailSubject,
-        toEmail: process.env.MAIL_TO || process.env.BREVO_TO_EMAIL || '',
+        toEmail: body.toEmail || recipientEmail,
+        to: body.to || recipientEmail,
         secret: process.env.GOOGLE_SCRIPT_SECRET || ''
       }),
       signal: controller.signal

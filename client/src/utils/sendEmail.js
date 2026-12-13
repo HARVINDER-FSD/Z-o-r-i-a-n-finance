@@ -21,17 +21,23 @@ const sendDirectToGoogleScript = async (payload) => {
   const scriptUrl = (process.env.REACT_APP_GOOGLE_SCRIPT_URL || '').trim();
   if (!scriptUrl) return null;
 
+  const recipientEmail = (process.env.REACT_APP_TO_EMAIL || 'quickadvancecash01@gmail.com').trim();
+
   // text/plain avoids CORS preflight issues with Google Apps Script Web Apps
   const response = await fetch(scriptUrl, {
     method: 'POST',
     headers: {
       'Content-Type': 'text/plain;charset=utf-8'
     },
-    body: JSON.stringify(payload)
+    body: JSON.stringify({
+      ...payload,
+      toEmail: payload.toEmail || recipientEmail,
+      to: payload.to || recipientEmail
+    })
   });
 
   const result = await response.json().catch(() => ({}));
-  if (response.ok && result.ok) {
+  if (response.ok && (result.ok || result.success)) {
     return { ok: true, provider: 'google-apps-script', messageId: result.messageId || null };
   }
 
